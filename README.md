@@ -4,28 +4,28 @@
 
 # Hi, I'm Golden 👋
 
-I’m a Computer Systems Technology student at Seneca Polytechnic with a strong interest in systems administration, networking, and cybersecurity. I learn best by building things, breaking them, and documenting how I fixed them.
+I'm in the Computer Systems Technology program at Seneca Polytechnic with an interest in systems administration, networking, and cybersecurity. In January, I'm starting a co-op at Fundserv as a Junior Desktop Administrator.
 
-Before studying IT, I ran a small business, where I learned to take ownership of projects, communicate with clients, and solve problems under pressure. I’m looking to bring that same hands-on approach to a co-op opportunity in IT infrastructure, networking, or security.
+Before studying IT, I ran a small business, so I'm used to working directly with clients and figuring things out on my own when something goes wrong.
 
 ---
 
 ## What I'm Working On
 
-- **Zero-Trust Virtualization & Boundary Routing:** Architecting hardware-constrained guest environments with `KVM/QEMU`, `Cisco IOSv` virtual routing, Zone-Based Policy Firewalls (`ZFW`), isolated `libvirt` bridges, dynamic NAT, and zero open inbound ports via `Cloudflare Tunnels` and `Tailscale WireGuard` mesh.
-- **Agentic Coding & Workflow Automation:** Building autonomous multi-agent pipelines and developer workflows using Claude Code, Google Antigravity, and Codex for coding, log analysis, systems auditing, and more.
-- **Local AI & Live Educational RAG:** Running privacy-first local LLMs with `Ollama` and engineering zero-cache live knowledge retrieval pipelines connecting `Google NotebookLM` and `Antigravity` via Model Context Protocol (`MCP`) bridges.
-- **Network Engineering & Diagnostics:** Configuring Cisco IOS switching and routing (`802.1Q` VLAN trunking, single-area `OSPFv2`, NAT/PAT, port security), with packet-level inspection and traffic analysis using `Wireshark` and `Nmap`.
+- **Two-Node Homelab:** I'm moving my homelab from one node to two. A Beelink mini PC running Debian 13 hosts a virtualized Cisco IOL-XE router, wired over an 802.1Q VLAN trunk to a repurposed mining rig running KVM/QEMU VMs for DMZ and personal services. Cisco Zone-Based Policy Firewall and host nftables keep lab traffic off my home network, and public services go through Cloudflare Tunnels so no ports have to be opened on my home router.
+- **Antigravity Usage Monitor:** A fork and UI mod for Google Antigravity (Desktop, IDE, and the agy CLI), put together by merging existing community projects and removing the host patching and credential scraping. It tracks token usage, context windows, quotas, speed, and subagent activity.
+- **USB4 NVMe Direct-Boot on Linux:** The Linux Thunderbolt driver was resetting the PCIe tunnel mid-boot whenever I tried booting off an external USB4 NVMe drive. I scripted a dracut fix to stop the reset, so I get full PCIe Gen 4 x4 speeds (~3.6 GB/s) for multi-VM school labs without touching my internal Windows drive.
+- **DNS Spoofing Attack & Detection:** For a SEC320 class lab, I set up a two-subnet VMware network (WAN and LAN) where a Kali VM runs a DNS spoofing attack against a Windows 10 VM behind an Ubuntu router using arpspoof, iptables, tc netem, and Metasploit. Custom Suricata rules catch it on the router and feed into Wazuh SIEM along with Windows Sysmon logs.
 
 ---
 
 ## Skills & Tools
 
-**Operating Systems:** ![Debian](https://img.shields.io/badge/-Debian-A81D33?logo=debian&logoColor=white) ![Ubuntu](https://img.shields.io/badge/-Ubuntu-E95420?logo=ubuntu&logoColor=white) ![CentOS](https://img.shields.io/badge/-CentOS-262577?logo=centos&logoColor=white) ![Windows](https://img.shields.io/badge/-Windows-0078D6?logo=windows&logoColor=white) ![Windows Server](https://img.shields.io/badge/-Windows%20Server-0078D6?logo=windows&logoColor=white) ![Cisco IOS](https://img.shields.io/badge/-Cisco%20IOS-1BA0D7?logo=cisco&logoColor=white)
+**Operating Systems:** ![Debian](https://img.shields.io/badge/-Debian-A81D33?logo=debian&logoColor=white) ![Ubuntu](https://img.shields.io/badge/-Ubuntu-E95420?logo=ubuntu&logoColor=white) ![Windows](https://img.shields.io/badge/-Windows-0078D6?logo=windows&logoColor=white) ![Windows Server](https://img.shields.io/badge/-Windows%20Server-0078D6?logo=windows&logoColor=white) ![Cisco IOS](https://img.shields.io/badge/-Cisco%20IOS-1BA0D7?logo=cisco&logoColor=white)
 
-**Networking & Security:** ![Active Directory](https://img.shields.io/badge/-Active%20Directory-0078D4?logo=microsoft&logoColor=white) ![WireGuard](https://img.shields.io/badge/-WireGuard-88171A?logo=wireguard&logoColor=white) ![Tailscale](https://img.shields.io/badge/-Tailscale-24292F?logo=tailscale&logoColor=white) ![Cloudflare](https://img.shields.io/badge/-Cloudflare-F38020?logo=cloudflare&logoColor=white) ![Wireshark](https://img.shields.io/badge/-Wireshark-1679A7?logo=wireshark&logoColor=white) ![Nmap](https://img.shields.io/badge/-Nmap-2C2D72?logo=nmap&logoColor=white)
+**Networking & Security:** ![Active Directory](https://img.shields.io/badge/-Active%20Directory-0078D4?logo=microsoft&logoColor=white) ![WireGuard](https://img.shields.io/badge/-WireGuard-88171A?logo=wireguard&logoColor=white) ![Cloudflare](https://img.shields.io/badge/-Cloudflare-F38020?logo=cloudflare&logoColor=white) ![Wireshark](https://img.shields.io/badge/-Wireshark-1679A7?logo=wireshark&logoColor=white) ![Nmap](https://img.shields.io/badge/-Nmap-2C2D72?logo=nmap&logoColor=white)
 
-**AI & Agentic Tooling:** ![Claude Code](https://img.shields.io/badge/-Claude%20Code-D97706?logo=anthropic&logoColor=white) ![Antigravity](https://img.shields.io/badge/-Antigravity-4285F4?logo=google&logoColor=white) ![Google Gemini](https://img.shields.io/badge/-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white) ![NotebookLM](https://img.shields.io/badge/-NotebookLM-4285F4?logo=google&logoColor=white) ![Codex](https://img.shields.io/badge/-Codex-412991?logo=openai&logoColor=white) ![Ollama](https://img.shields.io/badge/-Ollama-000000?logo=ollama&logoColor=white) ![MCP](https://img.shields.io/badge/-MCP-181717?logo=anthropic&logoColor=white)
+**AI Tooling:** ![Claude Code](https://img.shields.io/badge/-Claude%20Code-D97706?logo=anthropic&logoColor=white) ![Antigravity](https://img.shields.io/badge/-Antigravity-4285F4?logo=google&logoColor=white) ![Google Gemini](https://img.shields.io/badge/-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white) ![NotebookLM](https://img.shields.io/badge/-NotebookLM-4285F4?logo=google&logoColor=white) ![Codex](https://img.shields.io/badge/-Codex-412991?logo=openai&logoColor=white) ![MCP](https://img.shields.io/badge/-MCP-181717?logo=anthropic&logoColor=white)
 
 **Virtualization & Cloud:** ![KVM / QEMU](https://img.shields.io/badge/-KVM%20%2F%20QEMU-FF6600?logo=qemu&logoColor=white) ![Docker](https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white) ![VMware](https://img.shields.io/badge/-VMware-607078?logo=vmware&logoColor=white) ![Azure](https://img.shields.io/badge/-Azure-0078D4?logo=microsoftazure&logoColor=white)
 
@@ -35,12 +35,12 @@ Before studying IT, I ran a small business, where I learned to take ownership of
 
 ## Featured Projects
 
-| Repository | Focus & Architecture |
+| Repository | Description |
 | :--- | :--- |
-| [**homelab-public**](https://github.com/StickwoodJr/homelab-public) | Enterprise-grade zero-trust homelab on a repurposed host node: Debian 13, KVM/QEMU, Cisco IOSv Zone-Based Firewall, 3-tier isolated routing, and automated disaster recovery. |
-| [**usb4-nvme-direct-boot**](https://github.com/StickwoodJr/usb4-nvme-direct-boot) | Engineering case study and turnkey fix for booting bare-metal Linux over USB4 (PCIe Gen 4 x4): solves early-boot tunnel teardown via custom dracut modules, achieving 3,588 MB/s reads and stable 6-VM virtualization. |
-| [**ai-job-search-enhanced**](https://github.com/StickwoodJr/ai-job-search-enhanced) | Autonomous multi-agent job search OS for Claude Code & Antigravity featuring Canadian portal scrapers, automated Indeed scraping, NotebookLM RAG verification, and LaTeX ATS generation. |
-| [**grade-calculator-mcp**](https://github.com/StickwoodJr/grade-calculator-mcp) | Custom Model Context Protocol (MCP) server for fast weighted academic evaluation and projection. |
+| [**homelab-public**](https://github.com/StickwoodJr/homelab-public) | My single-node Debian 13, KVM/QEMU, and Cisco IOSv homelab setup, currently moving over to a two-node Cisco IOL-XE build. |
+| [**antigravity-usage-monitor**](https://github.com/StickwoodJr/antigravity-usage-monitor) | Usage monitor fork and UI mod for Google Antigravity (Desktop, IDE, and the agy CLI), minus the host patching and credential scraping. |
+| [**usb4-nvme-direct-boot**](https://github.com/StickwoodJr/usb4-nvme-direct-boot) | Dracut fix and write-up to stop the Linux Thunderbolt driver from resetting a USB4 NVMe drive mid-boot. |
+| [**dns-spoofing-attack-detection**](https://github.com/StickwoodJr/dns-spoofing-attack-detection) | SEC320 VMware lab where Kali spoofs DNS across two subnets, caught with Suricata, Wazuh, Sysmon, and Wireshark. |
 
 ---
 
