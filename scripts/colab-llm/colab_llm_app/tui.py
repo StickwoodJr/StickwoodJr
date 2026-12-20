@@ -1986,6 +1986,7 @@ class ColabLLMApp(App[SessionReceipt]):
         if self.demo:
             self.call_from_thread(modal.set_step, "Closing demo session...")
             time.sleep(0.25)
+            end_usage = UsageInfo(balance=self.usage.balance, rate_per_hr=0.0, active_assignments=0)
         elif self.allocated:
             end_usage = teardown_all(on_step=lambda s: self.call_from_thread(modal.set_step, s))
             stopped = True

@@ -26,13 +26,14 @@ import subprocess
 import sys
 import time
 
-# Auto-reexec inside colab-cli-venv when textual/httpx aren't in the default system python
+# Auto-reexec inside colab-cli-venv when textual/httpx aren't in the current Python environment
 _VENV_PY = pathlib.Path.home() / ".local/share/colab-cli-venv/bin/python"
-if _VENV_PY.exists() and pathlib.Path(sys.executable).resolve() != _VENV_PY.resolve():
+if _VENV_PY.exists() and os.environ.get("_COLAB_LLM_REEXEC") != "1":
     try:
         import httpx  # noqa: F401
         import textual  # noqa: F401
     except ImportError:
+        os.environ["_COLAB_LLM_REEXEC"] = "1"
         os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
 
 # Ensure sibling package `colab_llm_app` is importable even when invoked via symlink in ~/.local/bin
