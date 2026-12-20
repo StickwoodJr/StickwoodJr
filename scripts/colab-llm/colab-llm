@@ -49,38 +49,50 @@ MODELS: dict[str, dict] = {
     "qwen4": {
         "repo": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
         "quant": "UD-Q4_K_M",
+        "l4_quant": "UD-IQ4_XS",
+        "l4_expected_gb": 32.0,
+        "t4_quant": "UD-IQ2_XS",
+        "t4_expected_gb": 24.5,
         "alias": "qwen4-35b-a3b-abliterated",
         "display_name": "Qwen4-35B-A3B Abliterated (128K)",
         "ctx": 131072,
+        "l4_ctx": 65536,
+        "t4_ctx": 32768,
         "output": 16384,
         "temp": "0.7",
         "top_p": "0.95",
         "expected_gb": 35.2,
-        "size_hint": "~35 GB (fits A100 40GB / 80GB & G4 96GB, ~90+ tok/s)",
+        "size_hint": "~35 GB (G4/A100: UD-Q4_K_M ~90+ tok/s | L4 24GB auto: UD-IQ4_XS)",
     },
     "qwen38-27b": {
         "repo": "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF",
         "quant": "Huihui-Qwen3.8-27B-abliterated-Q6_K_L.gguf",
+        "l4_quant": "Huihui-Qwen3.8-27B-abliterated-Q4_K.gguf",
+        "l4_expected_gb": 16.8,
         "alias": "qwen3.8-27b-abliterated",
         "display_name": "Qwen3.8-27B Abliterated Dense (64K)",
         "ctx": 65536,
+        "l4_ctx": 32768,
         "output": 16384,
         "temp": "0.7",
         "top_p": "0.95",
         "expected_gb": 24.9,
-        "size_hint": "~25 GB (smartest dense 27B on A100 40GB+, ~40-60 tok/s)",
+        "size_hint": "~25 GB (A100/G4: Q6_K_L | L4 24GB auto: Q4_K 16.8 GB)",
     },
     "glm47": {
         "repo": "mradermacher/Huihui-GLM-4.7-Flash-abliterated-GGUF",
         "quant": "Huihui-GLM-4.7-Flash-abliterated.Q6_K.gguf",
+        "l4_quant": "Huihui-GLM-4.7-Flash-abliterated.Q4_K_M.gguf",
+        "l4_expected_gb": 18.1,
         "alias": "glm-4.7-flash-abliterated",
         "display_name": "GLM-4.7-Flash Abliterated (64K)",
         "ctx": 65536,
+        "l4_ctx": 32768,
         "output": 16384,
         "temp": "1.0",
         "top_p": "0.95",
         "expected_gb": 24.6,
-        "size_hint": "~25 GB (fast MoE GLM on A100 40GB+, ~90-140 tok/s)",
+        "size_hint": "~25 GB (A100/G4: Q6_K | L4 24GB auto: Q4_K_M 18.1 GB)",
     },
     "qwen38-next": {
         "repo": "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
@@ -125,10 +137,16 @@ def log(msg: str) -> None:
     print(f"{_c('2', ts)} {_c('1;36', '[colab-llm]')} {msg}", flush=True)
 
 
-def run_cmd(cmd: list[str], *, check: bool = False, capture: bool = False) -> subprocess.CompletedProcess:
+def run_cmd(
+    cmd: list[str],
+    *,
+    check: bool = False,
+    capture: bool = False,
+    env: dict | None = None,
+) -> subprocess.CompletedProcess:
     if capture:
-        return subprocess.run(cmd, check=check, capture_output=True, text=True)
-    return subprocess.run(cmd, check=check)
+        return subprocess.run(cmd, check=check, capture_output=True, text=True, env=env)
+    return subprocess.run(cmd, check=check, env=env)
 
 
 def load_state() -> dict:
@@ -219,37 +237,71 @@ def ensure_authenticated() -> None:
 # ---------------------------------------------------------------------------
 
 
-def provision_gpu(gpu_pref: str) -> tuple[str, str]:
-    """Stop any stale `llm` session and provision requested GPU (with G4 -> A100 fallback)."""
+def provision_gpu(
+    gpu_pref: str,
+    allow_l4_fallback: bool = True,
+    allow_t4_fallback: bool = False,
+) -> tuple[str, str]:
+    """Stop any stale `llm` session and provision the best available GPU.
+
+    Note: Colab rejects `--high-mem` on G4 (HTTP 400) because G4 only exists in a
+    single shape. Also, using COLAB_CLI_ASSIGN_RETRIES=0 during auto-fallback
+    keeps each saturated-pool probe to ~30s instead of hanging for 3+ minutes.
+    """
     run_cmd([COLAB_BIN, "stop", "-s", SESSION_NAME], capture=True)
 
-    candidates = ["G4", "A100"] if gpu_pref.lower() == "auto" else [gpu_pref.upper()]
-    last_err = ""
+    pref = gpu_pref.lower()
+    if pref == "auto":
+        # (gpu_name, high_mem, retries)
+        attempts: list[tuple[str, bool, int]] = [
+            ("G4", False, 0),
+            ("A100", True, 0),
+            ("A100", False, 0),
+        ]
+        if allow_l4_fallback:
+            attempts.append(("L4", False, 1))
+        if allow_t4_fallback:
+            attempts.append(("T4", True, 0))
+            attempts.append(("T4", False, 0))
+    else:
+        g = gpu_pref.upper()
+        if g == "A100":
+            attempts = [("A100", True, 0), ("A100", False, 1)]
+        elif g == "T4":
+            attempts = [("T4", True, 0), ("T4", False, 1)]
+        else:
+            # G4, L4, H100: never send --high-mem (single shape)
+            attempts = [(g, False, 1)]
 
-    for gpu in candidates:
-        log(f"[1/5] Requesting Colab {gpu} (High-RAM) runtime...")
+    last_err = ""
+    for gpu, high_mem, retries in attempts:
+        shape_lbl = " High-RAM" if high_mem else ""
+        log(f"[1/5] Requesting Colab {gpu}{shape_lbl} runtime...")
         cmd = [COLAB_BIN, "new", "-s", SESSION_NAME, "--gpu", gpu]
-        if gpu in ("G4", "A100", "H100", "T4"):
+        if high_mem:
             cmd.append("--high-mem")
-        res = run_cmd(cmd, capture=True)
+        env = os.environ.copy()
+        env["COLAB_CLI_ASSIGN_RETRIES"] = str(retries)
+        env["COLAB_CLI_RETRY_BACKOFF"] = "5"
+        res = run_cmd(cmd, capture=True, env=env)
         out = (res.stdout or "") + "\n" + (res.stderr or "")
         if res.returncode == 0:
             st = run_cmd([COLAB_BIN, "status", "-s", SESSION_NAME], capture=True)
             st_txt = ((st.stdout or "") + "\n" + (st.stderr or "")).strip()
-            if gpu_pref.lower() == "auto" and gpu == "G4":
-                upper_st = st_txt.upper()
-                if "HARDWARE: L4" in upper_st or "HARDWARE: T4" in upper_st:
-                    log("  G4 fell back to L4/T4; terminating and requesting A100 High-RAM instead...")
-                    run_cmd([COLAB_BIN, "stop", "-s", SESSION_NAME], capture=True)
-                    continue
-            log(f"  ✓ Runtime allocated ({gpu} requested).")
-            return gpu, st_txt
+            actual_gpu = gpu
+            m = re.search(r"Hardware:\s*(\S+)", st_txt)
+            if m:
+                actual_gpu = m.group(1).upper()
+            log(f"  ✓ Runtime allocated: {actual_gpu}{shape_lbl}.")
+            return actual_gpu, st_txt
         last_err = out.strip()
-        short_err = last_err.splitlines()[-1] if last_err else "unavailable"
-        log(f"  {gpu} unavailable ({short_err})")
+        short_err = "capacity busy (503)" if "503" in last_err else (
+            last_err.splitlines()[-1] if last_err else "unavailable"
+        )
+        log(f"  {gpu}{shape_lbl} unavailable ({short_err})")
         run_cmd([COLAB_BIN, "stop", "-s", SESSION_NAME], capture=True)
 
-    sys.exit(f"ERROR: Could not provision Colab GPU ({', '.join(candidates)}).\n{last_err}")
+    sys.exit(f"ERROR: Could not provision Colab GPU ({gpu_pref}).\n{last_err}")
 
 
 REMOTE_STATS_SERVER_CODE = textwrap.dedent(
@@ -420,8 +472,8 @@ def build_remote_bootstrap(
         os.chmod(LLAMA_SERVER, 0o755)
         LLAMA_LIB_DIR = ":".join(sorted({{str(x) for x in [LLAMA_DIR, *LLAMA_DIR.rglob("*")] if x.is_dir()}}))
 
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "huggingface_hub[hf_transfer]"], check=True)
-        os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "huggingface_hub"], check=True)
+        os.environ["HF_XET_HIGH_PERFORMANCE"] = "1"
         os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
         from huggingface_hub import snapshot_download
 
@@ -460,7 +512,12 @@ def build_remote_bootstrap(
         mon_t = threading.Thread(target=dl_monitor, daemon=True)
         mon_t.start()
         try:
-            snapshot_download(repo_id=REPO, local_dir=str(MODEL_DIR), allow_patterns=[pattern])
+            snapshot_download(
+                repo_id=REPO,
+                local_dir=str(MODEL_DIR),
+                allow_patterns=[pattern],
+                token=False,
+            )
         finally:
             stop_mon.set()
             mon_t.join(timeout=2.0)
@@ -501,6 +558,7 @@ def build_remote_bootstrap(
             "--ctx-size", str(CTX_SIZE),
             "--jinja",
             "--metrics",
+            "--no-mmap",
             "--flash-attn", "on",
             "-ctk", "q8_0",
             "-ctv", "q8_0",
@@ -869,8 +927,6 @@ def cmd_up(args: argparse.Namespace) -> None:
         sys.exit(f"Unknown model preset '{args.model}'. Run `colab-llm models` to see options.")
 
     preset = dict(MODELS[args.model])
-    quant = args.quant or preset["quant"]
-    ctx_size = args.ctx or preset["ctx"]
     port = args.port
     stats_port = port + 1
     api_key = "sk-colab-" + secrets.token_hex(16)
@@ -884,8 +940,37 @@ def cmd_up(args: argparse.Namespace) -> None:
 
     allocated = False
     try:
-        gpu_used, _ = provision_gpu(args.gpu)
+        allow_l4 = bool(preset.get("l4_quant")) or bool(args.quant)
+        allow_t4 = bool(preset.get("t4_quant")) or bool(args.quant)
+        gpu_used, _ = provision_gpu(
+            args.gpu,
+            allow_l4_fallback=allow_l4,
+            allow_t4_fallback=allow_t4,
+        )
         allocated = True
+
+        # Auto-select VRAM-appropriate quant & context when falling back to L4 (24 GB) or T4 (16 GB)
+        quant = args.quant
+        ctx_size = args.ctx
+        expected_gb = preset.get("expected_gb", 0.0)
+        if not quant:
+            if gpu_used == "L4" and preset.get("l4_quant"):
+                quant = preset["l4_quant"]
+                expected_gb = preset.get("l4_expected_gb", expected_gb)
+                log(f"  Auto-selected L4 24GB quant: {quant} (~{expected_gb:.1f} GB)")
+            elif gpu_used == "T4" and preset.get("t4_quant"):
+                quant = preset["t4_quant"]
+                expected_gb = preset.get("t4_expected_gb", expected_gb)
+                log(f"  Auto-selected T4 16GB quant: {quant} (~{expected_gb:.1f} GB)")
+            else:
+                quant = preset["quant"]
+        if not ctx_size:
+            if gpu_used == "L4" and preset.get("l4_ctx"):
+                ctx_size = preset["l4_ctx"]
+            elif gpu_used == "T4" and preset.get("t4_ctx"):
+                ctx_size = preset["t4_ctx"]
+            else:
+                ctx_size = preset["ctx"]
 
         bootstrap = build_remote_bootstrap(
             repo=preset["repo"],
@@ -897,7 +982,7 @@ def cmd_up(args: argparse.Namespace) -> None:
             api_key=api_key,
             temp=preset["temp"],
             top_p=preset["top_p"],
-            expected_gb=preset.get("expected_gb", 0.0),
+            expected_gb=expected_gb,
         )
 
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:

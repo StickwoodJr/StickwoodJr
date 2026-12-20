@@ -2,7 +2,7 @@
 
 Python script to spin up an abliterated LLM on Google Colab in one command instead of opening browser tabs, running notebook cells manually, and dealing with Cloudflare tunnels every time.
 
-It uses Google's `google-colab-cli` to grab a GPU (tries G4 Blackwell first, falls back to A100 High-RAM), pulls prebuilt CUDA `llama.cpp` and a GGUF model onto the VM, forwards the server back to `localhost:8081` over SSH, updates `~/.config/opencode/opencode.json`, and launches OpenCode Desktop. While it's running it shows live stats in the terminal (tok/s, GPU/VRAM, CPU, RAM, disk). Hitting `Ctrl+C` shuts down the Colab VM so you don't accidentally leave it running and burn through compute units.
+It uses Google's `google-colab-cli` to grab the best available GPU (tries G4 Blackwell, then A100 High-RAM/Standard, then L4/T4 with an auto-sized quant), pulls prebuilt CUDA `llama.cpp` and a GGUF model onto the VM, forwards the server back to `localhost:8081` over SSH, updates `~/.config/opencode/opencode.json`, and launches OpenCode Desktop. While it's running it shows live stats in the terminal (tok/s, GPU/VRAM, CPU, RAM, disk). Hitting `Ctrl+C` shuts down the Colab VM so you don't accidentally leave it running and burn through compute units.
 
 ## Setup
 
