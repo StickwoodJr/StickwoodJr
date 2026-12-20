@@ -38,7 +38,7 @@ Before studying IT, I ran a small business, so I'm used to working directly with
 | Repository | Description |
 | :--- | :--- |
 | [**homelab-public**](https://github.com/StickwoodJr/homelab-public) | My single-node Debian 13, KVM/QEMU, and Cisco IOSv homelab setup, currently moving over to a two-node Cisco IOL-XE build. |
-| [**colab-llm**](https://github.com/StickwoodJr/colab-llm) | One-command Python CLI and Textual TUI to spin up abliterated LLMs on Google Colab with llama.cpp over a private SSH tunnel. |
+| [**colab-llm**](https://github.com/StickwoodJr/colab-llm) | Python CLI and TUI to run abliterated LLMs on Google Colab over SSH instead of messing with notebooks and Cloudflare tunnels. |
 | [**antigravity-usage-monitor**](https://github.com/StickwoodJr/antigravity-usage-monitor) | Usage monitor fork and UI mod for Google Antigravity (Desktop, IDE, and the agy CLI), minus the host patching and credential scraping. |
 | [**usb4-nvme-direct-boot**](https://github.com/StickwoodJr/usb4-nvme-direct-boot) | Dracut fix and write-up to stop the Linux Thunderbolt driver from resetting a USB4 NVMe drive mid-boot. |
 | [**dns-spoofing-attack-detection**](https://github.com/StickwoodJr/dns-spoofing-attack-detection) | SEC320 VMware lab where Kali spoofs DNS across two subnets, caught with Suricata, Wazuh, Sysmon, and Wireshark. |
