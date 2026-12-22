@@ -6,6 +6,22 @@ die() {
     exit 1
 }
 
+find_exec() {
+    local dir="$1" name
+    for name in antigravity-app antigravity; do
+        if [[ -f "$dir/$name" && ! -L "$dir/$name" ]]; then
+            printf '%s\n' "$name"
+            return 0
+        fi
+    done
+    return 1
+}
+
+is_running() {
+    # Separate calls so neither pattern exceeds procps-ng's 15-char limit.
+    pgrep -ix antigravity >/dev/null || pgrep -ix antigravity-app >/dev/null
+}
+
 [[ $EUID -ne 0 ]] || die "Run as your normal user, not with sudo."
 
 for tool in curl python3 tar sudo pgrep realpath; do
@@ -15,17 +31,17 @@ done
 INSTALL_DIR=$(realpath -e -- "${1:-$HOME/Applications/antigravity}") \
     || die "Installation directory not found. Pass its path as an argument."
 
-[[ -f "$INSTALL_DIR/antigravity" && ! -L "$INSTALL_DIR/antigravity" ]] \
+EXISTING_EXEC=$(find_exec "$INSTALL_DIR") \
     || die "This directory must directly contain the antigravity executable."
 
 [[ "$INSTALL_DIR" != "/" && "$INSTALL_DIR" != "$HOME" ]] \
     || die "Refusing an unsafe installation path."
 
-if dpkg-query -S "$INSTALL_DIR/antigravity" >/dev/null 2>&1; then
+if dpkg-query -S "$INSTALL_DIR/$EXISTING_EXEC" >/dev/null 2>&1; then
     die "This executable is package-managed. Refusing to overwrite APT files."
 fi
 
-if pgrep -ix antigravity >/dev/null; then
+if is_running; then
     die "Close Antigravity completely, then run this script again."
 fi
 
@@ -191,13 +207,13 @@ tar --no-same-owner --no-same-permissions \
     -xzf "$WORK/Antigravity.tar.gz" -C "$WORK/extracted"
 
 PAYLOAD="$WORK/extracted/$TOP"
-[[ -f "$PAYLOAD/antigravity" && ! -L "$PAYLOAD/antigravity" ]] \
+NEW_EXEC=$(find_exec "$PAYLOAD") \
     || die "Downloaded archive is missing its executable."
 [[ -f "$PAYLOAD/chrome-sandbox" && ! -L "$PAYLOAD/chrome-sandbox" ]] \
     || die "Downloaded archive is missing a valid sandbox helper."
 
 chmod -R a-s "$PAYLOAD"
-chmod +x "$PAYLOAD/antigravity"
+chmod +x "$PAYLOAD/$NEW_EXEC"
 
 echo "Preparing replacement and sandbox permissions..."
 sudo -v
@@ -213,7 +229,7 @@ sudo chmod 4755 "$STAGE/chrome-sandbox"
 BACKUP="${INSTALL_DIR}.backup-$(date +%Y%m%d-%H%M%S)-$$"
 [[ ! -e "$BACKUP" ]] || die "Backup path already exists."
 
-if pgrep -ix antigravity >/dev/null; then
+if is_running; then
     die "Antigravity was opened during the download. Close it and retry."
 fi
 
@@ -224,7 +240,35 @@ sudo mv -T -- "$STAGE" "$INSTALL_DIR"
 STAGE=""
 COMMITTED=1
 
+if [[ "$EXISTING_EXEC" != "$NEW_EXEC" ]]; then
+    python3 - "$HOME/.local/share/applications/antigravity.desktop" \
+        "$INSTALL_DIR/$EXISTING_EXEC" "$INSTALL_DIR/$NEW_EXEC" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+desktop = Path(sys.argv[1])
+old_exec, new_exec = sys.argv[2], sys.argv[3]
+
+if desktop.is_file() and not desktop.is_symlink():
+    pattern = re.compile(re.escape(old_exec) + r'(?=$|[\s"\'])')
+    lines = desktop.read_text().splitlines(keepends=True)
+    updated = []
+    changed = False
+    for line in lines:
+        if line.startswith("Exec="):
+            new_line, count = pattern.subn(lambda _: new_exec, line)
+            if count:
+                changed = True
+                line = new_line
+        updated.append(line)
+    if changed:
+        desktop.write_text("".join(updated))
+        print(f"Updated desktop shortcut: {desktop}")
+PY
+fi
+
 printf '\nUpdated to Antigravity %s\nBackup retained at: %s\n' \
     "$VERSION" "$BACKUP"
-printf 'Launch using your existing shortcut, or:\n  "%s/antigravity"\n' \
-    "$INSTALL_DIR"
+printf 'Launch using your existing shortcut, or:\n  "%s/%s"\n' \
+    "$INSTALL_DIR" "$NEW_EXEC"
